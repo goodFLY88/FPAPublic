@@ -1,7 +1,6 @@
 # FPA
  FPA 免root xposed框架
-开源仅供参考,BUG反馈请移步FunBox群组
- https://t.me/QToolC
+开源仅供参考,此为二改
 
 详细编译与打包说明见 [BUILD.md](./BUILD.md)。
 
