@@ -42,6 +42,19 @@ jobs:
                         "ndk;26.2.11394342" "ndk;27.0.12077973" \
                         "cmake;3.22.1" "cmake;3.30.5"
 
+      - name: Upgrade Ninja (C++20 modules support)
+        run: |
+          curl -sSL -o /tmp/ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.13.1/ninja-linux.zip
+          unzip -q -o /tmp/ninja.zip -d /tmp/ninja-bin
+          chmod +x /tmp/ninja-bin/ninja
+          /tmp/ninja-bin/ninja --version
+          for d in "$ANDROID_HOME"/cmake/*/bin; do
+            if [ -f "$d/ninja" ]; then
+              cp -f /tmp/ninja-bin/ninja "$d/ninja"
+              echo "replaced $d/ninja -> $($d/ninja --version)"
+            fi
+          done
+
       - name: Provide packaging tools from SDK
         run: |
           SBT="$ANDROID_HOME/build-tools/35.0.0"
