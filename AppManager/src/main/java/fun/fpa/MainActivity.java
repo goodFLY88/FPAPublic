@@ -183,19 +183,6 @@ public class MainActivity extends AppCompatActivity {
         });
         updateUserManageButtonVisibility();
 
-        TextView tv_link_telegram = binding.linkTg;
-
-        tv_link_telegram.setOnClickListener(v -> {
-            try {
-                Uri u = Uri.parse("tg://resolve?domain=QToolCI");
-                Intent in = new Intent(Intent.ACTION_VIEW, u);
-                startActivity(in);
-            }catch (Exception e){
-                Uri u = Uri.parse("https://t.me/QToolCI");
-                Intent in = new Intent(Intent.ACTION_VIEW, u);
-                startActivity(in);
-            }
-        });
         onAppListChanged = this::reloadPatchedAppList;
         reloadPatchedAppList();
         if (Environment.isExternalStorageManager()) {
@@ -527,7 +514,6 @@ public class MainActivity extends AppCompatActivity {
     public class WatermarkView extends View {
         private static final long WATERMARK_SWITCH_INTERVAL_MS = 3000L;
         private final String[] watermarks = {
-                "免费软件,请勿倒卖，官方频道：https://t.me/QToolCI",
                 "仅供安全测试使用,禁止用于违法违规用途"
         };
         private final Handler handler = new Handler(Looper.getMainLooper());
