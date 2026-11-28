@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.28)
 project("lsplantnoline")
 find_program(CCACHE ccache)
 
+if (NOT DEFINED DEBUG_SYMBOLS_PATH)
+    set(DEBUG_SYMBOLS_PATH ${CMAKE_BINARY_DIR}/symbols)
+endif()
+
 set(CMAKE_CXX_STANDARD 23)
 
 macro(SET_OPTION option value)
@@ -66,9 +70,6 @@ target_sources(${PROJECT_NAME}_static PUBLIC FILE_SET CXX_MODULES FILES ${MODULE
 target_include_directories(${PROJECT_NAME}_static PUBLIC include xzutils/include)
 target_include_directories(${PROJECT_NAME}_static PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-if (NOT DEFINED DEBUG_SYMBOLS_PATH)
-    set(DEBUG_SYMBOLS_PATH ${CMAKE_BINARY_DIR}/symbols)
-endif()
 
 target_link_libraries(${PROJECT_NAME}_static PRIVATE dex_builder_static)
 target_link_libraries(${PROJECT_NAME}_static PUBLIC log xz_static)
