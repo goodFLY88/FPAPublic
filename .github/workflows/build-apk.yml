@@ -1,0 +1,84 @@
+name: Build FPA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "platforms;android-36" \
+                     "build-tools;35.0.0" \
+                     "ndk;26.2.11394342" "ndk;27.0.12077973" \
+                     "cmake;3.22.1" "cmake;3.30.5"
+
+      - name: Provide packaging tools from SDK
+        run: |
+          SBT="$ANDROID_HOME/build-tools/35.0.0"
+          cp "$SBT/lib/d8.jar" d8.jar
+          cp "$SBT/lib/apksigner.jar" apksigner.jar
+          cp "$SBT/zipalign" zipalign
+          chmod +x zipalign
+          cp "$ANDROID_HOME/platforms/android-36/android.jar" android.jar
+          ls -l d8.jar apksigner.jar zipalign android.jar
+
+      - name: Build signed APK (built-in debug keystore)
+        env:
+          GRADLE_OPTS: -Xmx4g -Dfile.encoding=UTF-8
+        run: |
+          chmod +x gradlew
+          ./gradlew packageFpaRelease \
+            -PfpaCmakeVersion=3.30.5 \
+            -Pandroid.suppressUnsupportedCompileSdk=36 \
+            -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            --no-daemon --stacktrace
+
+      - name: Verify packaging
+        if: always()
+        continue-on-error: true
+        run: ./gradlew verifyFpaPackaging -PfpaCmakeVersion=3.30.5 -Pandroid.suppressUnsupportedCompileSdk=36 --no-daemon
+
+      - name: Inspect output
+        run: |
+          ls -lh release || true
+          sha256sum release/*.Apk || true
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FPA-apk-${{ github.run_number }}
+          path: release/*.Apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" release/*.Apk \
+            --title "FPA build ${GITHUB_RUN_NUMBER}" \
+            --notes "由 GitHub Actions 自动构建（内置调试签名，仅 arm64-v8a，仅供测试）。"
