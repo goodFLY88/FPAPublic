@@ -60,10 +60,12 @@ jobs:
           SBT="$ANDROID_HOME/build-tools/35.0.0"
           cp "$SBT/lib/d8.jar" d8.jar
           cp "$SBT/lib/apksigner.jar" apksigner.jar
-          cp "$SBT/zipalign" zipalign
-          chmod +x zipalign
           cp "$ANDROID_HOME/platforms/android-36/android.jar" android.jar
-          ls -l d8.jar apksigner.jar zipalign android.jar
+          # SDK 自带的 zipalign 依赖 lib64/libc++.so，需通过 LD_LIBRARY_PATH 才能加载
+          echo "FPA_ZIPALIGN=$SBT/zipalign" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$SBT/lib64" >> "$GITHUB_ENV"
+          LD_LIBRARY_PATH="$SBT/lib64" "$SBT/zipalign" 2>&1 | head -3
+          ls -l d8.jar apksigner.jar android.jar
 
       - name: Build signed APK (built-in debug keystore)
         env:
@@ -72,6 +74,7 @@ jobs:
           chmod +x gradlew
           ./gradlew packageFpaRelease \
             -PfpaCmakeVersion=3.30.5 \
+            -PfpaZipalign="$FPA_ZIPALIGN" \
             -Pandroid.suppressUnsupportedCompileSdk=36 \
             -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
             --no-daemon --stacktrace
@@ -79,7 +82,7 @@ jobs:
       - name: Verify packaging
         if: always()
         continue-on-error: true
-        run: ./gradlew verifyFpaPackaging -PfpaCmakeVersion=3.30.5 -Pandroid.suppressUnsupportedCompileSdk=36 --no-daemon
+        run: ./gradlew verifyFpaPackaging -PfpaCmakeVersion=3.30.5 -PfpaZipalign="$FPA_ZIPALIGN" -Pandroid.suppressUnsupportedCompileSdk=36 --no-daemon
 
       - name: Inspect output
         run: |
