@@ -3,7 +3,6 @@ package fun.fpa;
 import android.app.ProgressDialog;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.graphics.Canvas;
@@ -20,17 +19,13 @@ import android.provider.Settings;
 import android.util.AttributeSet;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
-import android.widget.TextView;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -60,17 +55,19 @@ import fun.fpa.utils.SystemFileSelector;
 import fun.fpa.utils.UserUtils;
 import fun.fpa.utils.async.Async;
 import fun.fpa.user.UserManagementActivity;
-import fun.fpa.databinding.ActivityMainBinding;
-import fun.fpa.databinding.ApplistItemBinding;
+import android.graphics.drawable.Drawable;
+import fun.fpa.ui.MainAppItem;
+import fun.fpa.ui.MainScreenCallbacks;
+import fun.fpa.ui.MainScreenKt;
+import fun.fpa.ui.MainScreenState;
 import rikka.shizuku.Shizuku;
 
 /**
  * 应用主页面，负责展示已处理应用、Shizuku 状态以及常用入口操作。
  */
 public class MainActivity extends AppCompatActivity {
-    private ActivityMainBinding binding;
-    LinearLayout app_list;
-    TextView tv_shizuku_status;
+    private MainScreenState uiState = new MainScreenState();
+    private MainScreenCallbacks uiCallbacks;
 
     private final ServiceConnection shizukuServiceConnection = new ServiceConnection() {
         /**
@@ -84,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
                 try {
                     FPAApp.service.refreshXposedServices();
                     runOnUiThread(() -> {
-                        updateShizukuStatus(true);
+                        refreshShizukuUi();
                         updateUserManageButtonVisibility();
                     });
                 } catch (Exception e) {
@@ -102,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
             DaemonServiceController.cacheRemoteService(null);
             DaemonServiceController.connectDaemonInBackground();
             runOnUiThread(() -> {
-                updateShizukuStatus(false);
+                refreshShizukuUi();
                 updateUserManageButtonVisibility();
             });
         }
@@ -123,16 +120,53 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         HiddenApiBypass.addHiddenApiExemptions("");
-        binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-        tv_shizuku_status = binding.tvShizukuStatus;
-        app_list = binding.appListContainer;
-        updateShizukuStatus(false);
-        tv_shizuku_status.setOnClickListener(v -> onShizukuStatusBadgeClick());
+        uiState = new MainScreenState();
+        uiCallbacks = new MainScreenCallbacks() {
+            @Override
+            public void onShizukuClick() {
+                onShizukuStatusBadgeClick();
+            }
 
+            @Override
+            public void onAddClick() {
+                showAddAppDialog();
+            }
+
+            @Override
+            public void onRepoClick() {
+                startActivity(new Intent(MainActivity.this, RepoAct.class));
+            }
+
+            @Override
+            public void onSignClick() {
+                SignatureEditDialog.createDialog(MainActivity.this);
+            }
+
+            @Override
+            public void onUserManageClick() {
+                startActivity(new Intent(MainActivity.this, UserManagementActivity.class));
+            }
+
+            @Override
+            public void onAppClick(MainAppItem item) {
+                handleAppClick(item);
+            }
+
+            @Override
+            public void onAppLongClick(MainAppItem item) {
+                showAppOperations(item);
+            }
+        };
+
+        FrameLayout composeRoot = new FrameLayout(this);
+        composeRoot.addView(MainScreenKt.createMainScreenView(this, uiState, uiCallbacks),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        WatermarkView mark = new WatermarkView(this);
+        composeRoot.addView(mark, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(composeRoot);
+
+        refreshShizukuUi();
         ensureAllFilesAccessPermission();
-
-        binding.headPanel.setOnClickListener(v -> callOnAppListChanged());
 
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -143,45 +177,6 @@ public class MainActivity extends AppCompatActivity {
                         View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
                         View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         );
-
-        binding.btnAdd.setOnClickListener(v -> {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.main_choose_app_title)
-                    .setItems(R.array.main_add_app_actions, (dialog, which) -> {
-                        if (which == 0) {
-                            AppSelectDialog.createAppSelectDialog(this);
-                        }else if (which == 1) {
-                            SystemFileSelector.selectFiles(getString(R.string.main_select_apk_file_title), "*/*", file -> {
-                                try {
-                                    String cachePath = getCacheDir().getAbsolutePath() + "/cached_.apk";
-                                    FileUtils.delete(new File(cachePath));
-                                    try (InputStream ins = getContentResolver().openInputStream(file.getUri());
-                                         OutputStream out = new FileOutputStream(cachePath)) {
-                                        if (ins == null) {
-                                            return;
-                                        }
-                                    DataUtils.copyStream(ins, out);
-                                    }
-
-                                    Patcher_PrePatch.doProcess(this, cachePath, null, false);
-                                }catch (Exception e){
-                                    Log.e("SystemFileSelector",Log.getStackTraceString(e));
-                                }
-
-                            });
-                        }
-                    }).show();
-
-        });
-
-        binding.btnAddSign.setOnClickListener(v -> {
-            SignatureEditDialog.createDialog(this);
-        });
-
-        binding.btnUserManage.setOnClickListener(v -> {
-            startActivity(new Intent(this, UserManagementActivity.class));
-        });
-        updateUserManageButtonVisibility();
 
         onAppListChanged = this::reloadPatchedAppList;
         reloadPatchedAppList();
@@ -199,15 +194,75 @@ public class MainActivity extends AppCompatActivity {
             createBindShizukuService();
         }
 
-        RelativeLayout root = binding.main;
-        WatermarkView mark = new WatermarkView(this);
-        root.addView(mark,1,  new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        binding.btnRepo.setOnClickListener(v -> {
-            startActivity(new Intent(this, RepoAct.class));
-        });
-
         showDebugBuildNotice();
+    }
+
+    /**
+     * 显示添加应用的入口选择：已安装应用或本地 APK 文件。
+     */
+    private void showAddAppDialog() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.main_choose_app_title)
+                .setItems(R.array.main_add_app_actions, (dialog, which) -> {
+                    if (which == 0) {
+                        AppSelectDialog.createAppSelectDialog(this);
+                    } else if (which == 1) {
+                        SystemFileSelector.selectFiles(getString(R.string.main_select_apk_file_title), "*/*", file -> {
+                            try {
+                                String cachePath = getCacheDir().getAbsolutePath() + "/cached_.apk";
+                                FileUtils.delete(new File(cachePath));
+                                try (InputStream ins = getContentResolver().openInputStream(file.getUri());
+                                     OutputStream out = new FileOutputStream(cachePath)) {
+                                    if (ins == null) {
+                                        return;
+                                    }
+                                    DataUtils.copyStream(ins, out);
+                                }
+
+                                Patcher_PrePatch.doProcess(this, cachePath, null, false);
+                            } catch (Exception e) {
+                                Log.e("SystemFileSelector", Log.getStackTraceString(e));
+                            }
+                        });
+                    }
+                }).show();
+    }
+
+    /**
+     * 点击列表项：老版本补丁不支持作用域配置时给出提示，否则打开作用域弹窗。
+     */
+    private void handleAppClick(MainAppItem item) {
+        if (item.getPatchedVersionCode() < 36) {
+            Toast.makeText(this, R.string.main_scope_requires_core_update, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ModuleScopeDialog.show(this, item.getPackageName());
+    }
+
+    /**
+     * 长按列表项：提供 dex 优化、日志查看与重新处理三个操作。
+     */
+    private void showAppOperations(MainAppItem item) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.main_app_operations_title)
+                .setItems(R.array.main_app_operation_actions, (dialog, which) -> {
+                    if (which == 0) {
+                        if (ShizukuHelper.hasPermission() && FPAApp.service != null) {
+                            Async.runLoading(this, operator -> {
+                                operator.setText(getString(R.string.main_dexopt_running));
+                                FPAApp.service.doDexOpt(item.getPackageName());
+                                runOnUiThread(() -> Toast.makeText(this,
+                                        getString(R.string.main_dexopt_complete), Toast.LENGTH_SHORT).show());
+                            });
+                        } else {
+                            Toast.makeText(this, R.string.shizuku_disabled, Toast.LENGTH_SHORT).show();
+                        }
+                    } else if (which == 1) {
+                        startActivity(LogViewerActivity.createIntent(this, item.getPackageName(), item.getName()));
+                    } else if (which == 2) {
+                        Patcher_PrePatch.doProcess(this, item.getApkPath(), item.getSplitPaths(), true);
+                    }
+                }).show();
     }
 
     /**
@@ -325,7 +380,7 @@ public class MainActivity extends AppCompatActivity {
         }
         FPAApp.service = null;
         DaemonServiceController.cacheRemoteService(null);
-        updateShizukuStatus(false);
+        refreshShizukuUi();
         updateUserManageButtonVisibility();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
@@ -370,38 +425,36 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 根据连接状态刷新 Shizuku 状态徽标的文字和样式。
+     * 根据 Shizuku 的安装、授权与连接状态刷新 Compose 界面文案。
      */
-    private void updateShizukuStatus(boolean enabled) {
-        if (tv_shizuku_status == null) {
-            return;
+    private void refreshShizukuUi() {
+        boolean enabled = ShizukuHelper.isEnabled();
+        boolean granted = enabled && ShizukuHelper.hasPermission();
+        boolean connected = granted && FPAApp.service != null;
+
+        String status;
+        if (!enabled) {
+            status = getString(R.string.shizuku_disabled);
+        } else if (!granted) {
+            status = "已安装，未授权";
+        } else if (connected) {
+            status = "用户服务已连接";
+        } else {
+            status = "已授权，未连接";
         }
-
-        int textColor = ContextCompat.getColor(this, enabled
-                ? R.color.shizuku_status_enabled_text
-                : R.color.shizuku_status_disabled_text);
-        int backgroundColor = ContextCompat.getColor(this, enabled
-                ? R.color.shizuku_status_enabled_bg
-                : R.color.shizuku_status_disabled_bg);
-
-        tv_shizuku_status.setText(enabled ? R.string.shizuku_enabled : R.string.shizuku_disabled);
-        tv_shizuku_status.setTextColor(textColor);
-        tv_shizuku_status.setBackgroundTintList(ColorStateList.valueOf(backgroundColor));
+        uiState.setShizukuStatus(status);
+        uiState.setShizukuConnected(connected);
     }
 
     /**
      * 根据当前用户、授权状态和服务连接情况决定是否显示用户管理入口。
      */
     private void updateUserManageButtonVisibility() {
-        View btnUserManage = binding.btnUserManage;
-        if (btnUserManage == null) {
-            return;
-        }
         boolean visible = UserUtils.getSelfUserId() == 0
                 && ShizukuHelper.isEnabled()
                 && ShizukuHelper.hasPermission()
                 && DaemonServiceController.getCachedRemoteService() != null;
-        btnUserManage.setVisibility(visible ? View.VISIBLE : View.GONE);
+        uiState.setUserManageVisible(visible);
     }
 
     /**
@@ -422,77 +475,43 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 重新扫描并渲染已处理应用列表，同时补齐作用域与长按操作入口。
+     * 重新扫描已处理应用，并把结果投递给 Compose 列表。
      */
-    private void reloadPatchedAppList(){
+    private void reloadPatchedAppList() {
         ProgressDialog pd = new ProgressDialog(this);
         pd.setMessage(getString(R.string.main_loading_app_list));
         pd.setTitle(getString(R.string.dialog_please_wait));
         pd.setCancelable(false);
         pd.show();
 
-        app_list.removeAllViews();
-
-        new Thread(()->{
+        new Thread(() -> {
+            List<MainAppItem> items = new java.util.ArrayList<>();
             var provider = IAppInfoProvider.checkAndGetProvider(this);
             List<IAppInfoProvider.AppInfo> info = provider.queryAllAppInfo();
             for (IAppInfoProvider.AppInfo appInfo : info) {
                 AppHelper.PatchAppInfo patchAppInfo = AppHelper.checkApkIsPatched(appInfo.apkPath);
-                if (patchAppInfo != null) {
-                    ModuleScopeProvider.syncScopeToFile(appInfo.packageName);
-                    runOnUiThread(()->{
-                        ApplistItemBinding itemBinding = ApplistItemBinding.inflate(LayoutInflater.from(this), app_list, false);
-                        ViewGroup app_root = (ViewGroup) itemBinding.getRoot();
-
-                        itemBinding.appitemIcon.setImageDrawable(provider.getAppIconByPackageName(appInfo.packageName));
-
-                        itemBinding.appitemName.setText(getString(R.string.main_app_name_format, appInfo.name, getHookCoreDesc(patchAppInfo.core_type), String.valueOf(patchAppInfo.vercode)));
-                        itemBinding.appitemVersion.setText(getString(R.string.main_app_version_format, appInfo.versionName, String.valueOf(appInfo.versionCode)));
-                        itemBinding.appitemPkgname.setText(appInfo.packageName);
-
-                        app_root.setOnClickListener(v -> {
-                            if (patchAppInfo.vercode < 36) {
-                                Toast.makeText(MainActivity.this, R.string.main_scope_requires_core_update, Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            ModuleScopeDialog.show(MainActivity.this, appInfo.packageName);
-                        });
-
-                        app_list.addView(app_root);
-
-                        app_root.setOnLongClickListener(v -> {
-                            new MaterialAlertDialogBuilder(MainActivity.this)
-                                    .setTitle(R.string.main_app_operations_title)
-                                    .setItems(R.array.main_app_operation_actions, (dialog, which) -> {
-                                        if (which == 0){
-                                            if (ShizukuHelper.hasPermission() && FPAApp.service != null){
-                                                Async.runLoading(MainActivity.this, operator -> {
-                                                    operator.setText(getString(R.string.main_dexopt_running));
-                                                    FPAApp.service.doDexOpt(appInfo.packageName);
-                                                    runOnUiThread(()->{
-                                                        Toast.makeText(this, getString(R.string.main_dexopt_complete), Toast.LENGTH_SHORT).show();
-                                                    });
-
-                                                });
-                                            }else {
-                                                Toast.makeText(MainActivity.this, R.string.shizuku_disabled, Toast.LENGTH_SHORT).show();
-                                            }
-                                        }else if (which == 1){
-                                            startActivity(LogViewerActivity.createIntent(MainActivity.this, appInfo.packageName, appInfo.name));
-                                        }else if (which == 2){
-                                            Patcher_PrePatch.doProcess(this, appInfo.apkPath, appInfo.splitPath, true);
-                                        }
-
-                                    }).show();
-
-                            return true;
-
-                        });
-                    });
+                if (patchAppInfo == null) {
+                    continue;
                 }
+                ModuleScopeProvider.syncScopeToFile(appInfo.packageName);
+                Drawable icon = provider.getAppIconByPackageName(appInfo.packageName);
+                items.add(new MainAppItem(
+                        appInfo.packageName,
+                        getString(R.string.main_app_name_format, appInfo.name,
+                                getHookCoreDesc(patchAppInfo.core_type), String.valueOf(patchAppInfo.vercode)),
+                        appInfo.versionName,
+                        appInfo.versionCode,
+                        patchAppInfo.vercode,
+                        getHookCoreDesc(patchAppInfo.core_type),
+                        appInfo.apkPath,
+                        appInfo.splitPath == null ? java.util.Collections.emptyList() : appInfo.splitPath,
+                        MainScreenKt.toImageBitmapSafe(icon)
+                ));
             }
-
-            runOnUiThread(()-> pd.dismiss());
+            runOnUiThread(() -> {
+                uiState.replaceApps(items);
+                pd.dismiss();
+            });
         }).start();
     }
 
