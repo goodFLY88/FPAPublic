@@ -1,4 +1,4 @@
-package fun.fpa.ui
+package fpa.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf

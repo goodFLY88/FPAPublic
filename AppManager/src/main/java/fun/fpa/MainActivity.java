@@ -56,10 +56,10 @@ import fun.fpa.utils.UserUtils;
 import fun.fpa.utils.async.Async;
 import fun.fpa.user.UserManagementActivity;
 import android.graphics.drawable.Drawable;
-import fun.fpa.ui.MainAppItem;
-import fun.fpa.ui.MainScreenCallbacks;
-import fun.fpa.ui.MainScreenKt;
-import fun.fpa.ui.MainScreenState;
+import fpa.ui.MainAppItem;
+import fpa.ui.MainScreenCallbacks;
+import fpa.ui.MainScreenKt;
+import fpa.ui.MainScreenState;
 import rikka.shizuku.Shizuku;
 
 /**
