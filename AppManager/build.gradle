@@ -9,11 +9,11 @@ buildscript {
     }
 }
 
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
-
 plugins {
     alias(libs.plugins.android.application)
 }
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
     namespace 'fun.fpa'
