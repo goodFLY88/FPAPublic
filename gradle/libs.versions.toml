@@ -1,5 +1,9 @@
 [versions]
-agp = "8.5.2"
+agp = "9.5.3"
+kotlin = "2.4.21"
+miuix = "0.9.5-rc02"
+compose = "1.13.0"
+activityCompose = "1.13.0"
 core = "0.3.0"
 shizuku = "13.1.5"
 junit = "4.13.2"
@@ -7,7 +11,7 @@ junitVersion = "1.2.1"
 espressoCore = "3.6.1"
 appcompat = "1.7.0"
 material = "1.12.0"
-activity = "1.9.2"
+activity = "1.13.0"
 constraintlayout = "2.1.4"
 r8_annotations = "v0.0.3"
 sun_cleanerstub = "v0.0.3"
@@ -25,6 +29,11 @@ appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "a
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "compose" }
+miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui-android", version.ref = "miuix" }
+miuix-preference = { group = "top.yukonga.miuix.kmp", name = "miuix-preference-android", version.ref = "miuix" }
+miuix-icons = { group = "top.yukonga.miuix.kmp", name = "miuix-icons-android", version.ref = "miuix" }
 
 r8_annotations = { module = "com.github.vova7878:R8Annotations", version.ref = "r8_annotations" }
 sun_cleanerstub = { module = "com.github.vova7878:SunCleanerStub", version.ref = "sun_cleanerstub" }
@@ -35,3 +44,5 @@ androidmisc = { module = "com.github.vova7878:AndroidMisc", version.ref = "andro
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 raung = { id = "com.v7878.gradle.raung.RaungPlugin",  version = "999" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

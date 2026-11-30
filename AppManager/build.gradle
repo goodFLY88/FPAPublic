@@ -1,15 +1,13 @@
-import kotlin.jvm.functions.Function1
-
-import java.util.function.Function
-
 plugins {
     alias(libs.plugins.android.application)
-    id("org.lsposed.lsparanoid")
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace 'fun.fpa'
-    compileSdk 36
+    compileSdk 37
+    compileSdkMinor 2
 
     defaultConfig {
         applicationId "fun.fpa"
@@ -44,11 +42,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
 
     buildFeatures {
         aidl true
         buildConfig true
         viewBinding true
+        compose true
     }
     externalNativeBuild {
         cmake {
@@ -57,23 +59,14 @@ android {
         }
     }
 }
-class SerializableClassFilter implements Function1<String,Boolean>, Serializable {
-    @Override
-    Boolean invoke(String o) {
-        return true
-    }
-}
-
-lsparanoid {
-    seed = 233333
-    classFilter = new SerializableClassFilter()
-    includeDependencies = true
-    variantFilter = { true }
-}
-
 dependencies {
 
     implementation libs.appcompat
+    implementation libs.activity.compose
+    implementation libs.compose.ui
+    implementation libs.miuix.ui
+    implementation libs.miuix.preference
+    implementation libs.miuix.icons
     implementation libs.material
     implementation libs.activity
     testImplementation libs.junit
