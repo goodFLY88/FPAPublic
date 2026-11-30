@@ -1,3 +1,16 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+    }
+    dependencies {
+        // 与根工程 KGP 2.4.21 对齐的 Compose 编译器插件
+        classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.4.21"
+    }
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
 plugins {
     alias(libs.plugins.android.application)
 }
