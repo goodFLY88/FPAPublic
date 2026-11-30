@@ -569,9 +569,9 @@ public class MainActivity extends AppCompatActivity {
         private void init() {
             paint = new Paint();
             paint.setColor(Color.GRAY);
-            paint.setTextSize(30);
+            paint.setTextSize(24);
             paint.setAntiAlias(true);
-            paint.setAlpha(100);
+            paint.setAlpha(38);
             paint.setTextAlign(Paint.Align.LEFT);
         }
 
@@ -608,8 +608,8 @@ public class MainActivity extends AppCompatActivity {
             int textHeight = textBounds.height();
 
             // 以适当的间隔绘制水印
-            for (float y = 0; y < height; y += textHeight * 4) {
-                for (float x = 0; x < width; x += (float) (textWidth * 1.1)) {
+            for (float y = 0; y < height; y += textHeight * 8) {
+                for (float x = 0; x < width; x += (float) (textWidth * 1.6)) {
                     // 保存当前状态
                     canvas.save();
                     // 移动到绘制点

@@ -36,8 +36,8 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -76,26 +76,7 @@ fun MainScreen(
                     title = "FPA",
                     largeTitle = "FPA",
                     subtitle = "免 root Xposed 框架",
-                    scrollBehavior = scrollBehavior,
-                    actions = {
-                        TextButton(
-                            text = "模块仓库",
-                            onClick = callbacks::onRepoClick,
-                            textStyle = MiuixTheme.textStyles.button
-                        )
-                        TextButton(
-                            text = "签名",
-                            onClick = callbacks::onSignClick,
-                            textStyle = MiuixTheme.textStyles.button
-                        )
-                        if (state.userManageVisible) {
-                            TextButton(
-                                text = "用户",
-                                onClick = callbacks::onUserManageClick,
-                                textStyle = MiuixTheme.textStyles.button
-                            )
-                        }
-                    }
+                    scrollBehavior = scrollBehavior
                 )
             },
             floatingActionButton = {
@@ -157,6 +138,36 @@ fun MainScreen(
                                 } else {
                                     MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 }
+                            )
+                        }
+                    }
+                }
+
+                item(key = "entry-title") {
+                    SmallTitle(text = "常用入口")
+                }
+                item(key = "entry-card") {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = 12.dp)
+                    ) {
+                        ArrowPreference(
+                            title = "模块仓库",
+                            summary = "浏览并下载 Xposed 模块",
+                            onClick = callbacks::onRepoClick
+                        )
+                        ArrowPreference(
+                            title = "签名管理",
+                            summary = "导入或选择重打包使用的签名",
+                            onClick = callbacks::onSignClick
+                        )
+                        if (state.userManageVisible) {
+                            ArrowPreference(
+                                title = "用户管理",
+                                summary = "管理多用户与工作资料作用域",
+                                onClick = callbacks::onUserManageClick
                             )
                         }
                     }
