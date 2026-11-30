@@ -145,9 +145,15 @@ ext.addFpaZipEntry = { ZipOutputStream outputStream, Set<String> writtenEntries,
 }
 
 ext.execFpaCommand = { List<String> cmd ->
-    exec {
+    // Gradle 9 移除了 Project.exec，改用 ProviderFactory.exec 并显式校验退出码
+    def execOutput = providers.exec {
         workingDir = rootDir
         commandLine(cmd)
+    }
+    def execResult = execOutput.result.get()
+    if (execResult.exitValue != 0) {
+        throw new GradleException("命令执行失败，退出码 ${execResult.exitValue}: ${cmd.join(' ')}\n" +
+                execOutput.standardError.asText.get())
     }
 }
 
